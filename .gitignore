@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.vercel/
+.smoke-*.log
+x402/
+bankr.x402.json
+_bankr_x402_backup/
+.DS_Store
+Thumbs.db

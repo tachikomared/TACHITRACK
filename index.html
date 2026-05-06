@@ -1,0 +1,522 @@
+﻿<!DOCTYPE html><html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TACHITRACK вЂ” OSINT Intelligence</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#020204;--s1:#080a10;--s2:#0c1018;--brd:#12192e;--acc:#ff2a2a;--acc2:#ff5e1a;--cyan:#00e5ff;--grn:#00ff80;--amb:#ffb300;--dim:#2e3655;--txt:#9aa0c0;--brt:#d0d4e8;--glow-r:rgba(255,42,42,.15);--glow-c:rgba(0,229,255,.1);--glow-g:rgba(0,255,128,.08)}
+body{background:var(--bg);color:var(--txt);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden}
+
+/* в•ђв•ђв•ђ MATRIX RAIN в•ђв•ђв•ђ */
+#mx{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* в•ђв•ђв•ђ CRT SCANLINES в•ђв•ђв•ђ */
+body::before{content:'';position:fixed;inset:0;z-index:9998;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.08) 2px,rgba(0,0,0,.08) 4px);
+  mix-blend-mode:multiply}
+
+/* в•ђв•ђв•ђ VIGNETTE + CHROMATIC EDGE в•ђв•ђв•ђ */
+body::after{content:'';position:fixed;inset:0;z-index:9997;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 40%,rgba(0,0,0,.65) 100%);
+  box-shadow:inset 0 0 120px rgba(0,0,0,.5)}
+
+/* в•ђв•ђв•ђ FLICKER в•ђв•ђв•ђ */
+@keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:.7}94%{opacity:1}97%{opacity:.85}98%{opacity:1}}
+
+/* в•ђв•ђв•ђ LAYOUT в•ђв•ђв•ђ */
+.w{max-width:1100px;margin:0 auto;padding:12px;position:relative;z-index:1;animation:flicker 8s infinite}
+
+/* в•ђв•ђв•ђ HEADER в•ђв•ђв•ђ */
+.hd{text-align:center;padding:20px 0 14px;position:relative;border-bottom:1px solid var(--brd)}
+.hd::before{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--acc),var(--cyan),var(--acc),transparent);opacity:.6}
+.hd::after{content:'';position:absolute;bottom:-3px;left:20%;right:20%;height:1px;background:var(--acc);filter:blur(4px);opacity:.3}
+
+/* в•ђв•ђв•ђ GLITCH LOGO в•ђв•ђв•ђ */
+.logo{font-family:Orbitron;font-size:3rem;font-weight:900;letter-spacing:8px;
+  color:var(--acc);text-shadow:0 0 20px var(--glow-r),0 0 60px var(--glow-r),2px 0 var(--cyan),-2px 0 var(--grn);
+  position:relative;display:inline-block;animation:logoPulse 4s ease-in-out infinite}
+.logo::before{content:'TACHITRACK';position:absolute;top:0;left:2px;color:var(--cyan);opacity:.4;clip-path:inset(0 0 60% 0);animation:g1 3s infinite step-end}
+.logo::after{content:'TACHITRACK';position:absolute;top:0;left:-2px;color:var(--grn);opacity:.3;clip-path:inset(60% 0 0 0);animation:g2 2.5s infinite step-end}
+@keyframes logoPulse{0%,100%{text-shadow:0 0 20px var(--glow-r),0 0 60px var(--glow-r)}50%{text-shadow:0 0 40px var(--glow-r),0 0 100px var(--glow-r),0 0 160px rgba(255,42,42,.05)}}
+@keyframes g1{0%,90%{transform:none;opacity:.4}91%{transform:translate(-3px,-1px) skewX(2deg);opacity:.7}93%{transform:translate(2px,1px);opacity:.3}95%{transform:none;opacity:.4}}
+@keyframes g2{0%,85%{transform:none;opacity:.3}86%{transform:translate(3px,1px) skewX(-1deg);opacity:.6}89%{transform:translate(-1px,-1px);opacity:.2}91%{transform:none;opacity:.3}}
+
+.sub{font-size:1.02rem;color:var(--dim);letter-spacing:3px;text-transform:uppercase;margin-top:6px;text-shadow:0 0 10px var(--glow-c)}
+.sub b{color:var(--cyan)}
+
+/* в•ђв•ђв•ђ STATUS LINE в•ђв•ђв•ђ */
+#sline{font-size:.95rem;color:var(--grn);margin-top:8px;letter-spacing:1.2px;min-height:18px;text-shadow:0 0 6px var(--glow-g);font-weight:600}
+
+/* в•ђв•ђв•ђ TABS в•ђв•ђв•ђ */
+.tabs{display:flex;gap:4px;margin:14px 0;flex-wrap:wrap;justify-content:center}
+.t{padding:9px 16px;border:1px solid var(--brd);border-radius:2px;background:transparent;color:var(--dim);cursor:pointer;font-family:inherit;font-size:1.08rem;transition:all .15s;letter-spacing:.8px;position:relative;font-weight:600}
+.t:hover{border-color:var(--acc);color:var(--txt);text-shadow:0 0 8px var(--glow-r)}
+.t.on{border-color:var(--acc);color:var(--acc);background:rgba(255,42,42,.05);box-shadow:0 0 15px var(--glow-r),inset 0 0 15px rgba(255,42,42,.03);text-shadow:0 0 12px var(--glow-r)}
+.t.on::after{content:'';position:absolute;bottom:-1px;left:20%;right:20%;height:1px;background:var(--acc);box-shadow:0 0 6px var(--acc)}
+.sp{width:1px;background:var(--brd);margin:4px 6px;box-shadow:0 0 4px var(--glow-c)}
+
+/* в•ђв•ђв•ђ PANELS в•ђв•ђв•ђ */
+.pn{display:none}.pn.on{display:block;animation:panelIn .3s ease}
+@keyframes panelIn{from{opacity:0;transform:translateY(6px) scaleY(.98)}to{opacity:1;transform:none}}
+
+/* в•ђв•ђв•ђ INPUT BAR в•ђв•ђв•ђ */
+.br{display:flex;gap:6px;margin-bottom:10px}
+.br input,.br select{flex:1;padding:12px 16px;background:var(--s1);border:1px solid var(--brd);border-radius:2px;color:var(--grn);font-family:inherit;font-size:1rem;outline:none;transition:.15s;caret-color:var(--grn)}
+.br select{max-width:130px;flex:none;color:var(--cyan);font-weight:600}
+.br input:focus{border-color:var(--cyan);box-shadow:0 0 15px var(--glow-c),inset 0 0 8px rgba(0,229,255,.02);color:var(--brt)}
+.br input::placeholder{color:var(--dim);font-style:italic;font-size:1.12rem}
+
+/* в•ђв•ђв•ђ BUTTON в•ђв•ђв•ђ */
+.bt{padding:12px 26px;border:none;border-radius:2px;font-family:Orbitron;font-size:1.08rem;font-weight:700;cursor:pointer;letter-spacing:2px;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;position:relative;overflow:hidden;transition:all .2s;
+  text-shadow:0 0 8px rgba(255,255,255,.3)}
+.bt::before{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);transition:.5s}
+.bt:hover{filter:brightness(1.25);box-shadow:0 0 20px var(--glow-r),0 0 40px rgba(255,42,42,.1)}.bt:hover::before{left:100%}
+
+/* в•ђв•ђв•ђ RESULTS в•ђв•ђв•ђ */
+.o{background:rgba(8,10,16,.9);border:1px solid var(--brd);border-radius:3px;padding:12px;min-height:40px;position:relative;overflow-x:auto;backdrop-filter:blur(6px)}
+.o.ld{overflow:hidden}
+.o.ld::before{content:'';position:absolute;top:0;left:0;height:2px;width:30%;background:linear-gradient(90deg,transparent,var(--acc),var(--cyan),var(--grn),transparent);animation:sc .6s infinite linear;filter:blur(.5px)}
+.o.ld::after{content:'SCANNING...';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--grn);font-size:.85rem;letter-spacing:3px;animation:blink 1s step-end infinite;text-shadow:0 0 10px var(--glow-g)}
+@keyframes sc{0%{left:-30%}100%{left:100%}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+.ms{color:var(--dim);font-size:1.12rem;text-align:center;padding:18px 10px;line-height:1.5}.er{color:var(--acc)!important;text-shadow:0 0 8px var(--glow-r);font-weight:600}
+
+/* в•ђв•ђв•ђ DATA CARDS в•ђв•ђв•ђ */
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;margin:6px 0}
+.c{background:var(--s2);border:1px solid var(--brd);border-radius:3px;padding:9px 11px;transition:all .15s;position:relative}
+.c::before{content:'';position:absolute;top:0;left:0;width:2px;height:100%;background:var(--cyan);opacity:0;transition:.15s}
+.c:hover{border-color:rgba(0,229,255,.25);box-shadow:0 0 10px var(--glow-c)}.c:hover::before{opacity:.5}
+.c .l{font-size:.88rem;color:var(--cyan);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;font-weight:600;opacity:.7}
+.c .v{font-size:1.12rem;word-break:break-all;color:var(--brt);line-height:1.3}
+.c .v a{color:var(--cyan);text-decoration:none;text-shadow:0 0 4px var(--glow-c)}.c .v a:hover{text-decoration:underline}
+
+/* в•ђв•ђв•ђ USERNAME GRID в•ђв•ђв•ђ */
+.ug{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px;margin-top:6px}
+.ui{display:flex;align-items:center;gap:6px;padding:6px 9px;border-radius:2px;font-size:1rem;border:1px solid var(--brd);transition:.1s}
+.ui.f{border-color:rgba(0,255,128,.25);background:rgba(0,255,128,.03);box-shadow:inset 0 0 8px rgba(0,255,128,.02)}
+.ui .d{width:7px;height:7px;border-radius:50%;flex:none}
+.ui.f .d{background:var(--grn);box-shadow:0 0 5px var(--grn),0 0 10px var(--glow-g)}
+.ui.nf{opacity:.25}.ui.nf .d{background:var(--dim)}
+.ui a{color:var(--grn)!important;font-size:1rem!important}
+
+/* в•ђв•ђв•ђ BADGES в•ђв•ђв•ђ */
+.rk{display:inline-block;padding:3px 9px;border-radius:2px;font-size:.92rem;font-weight:700;letter-spacing:.8px;text-shadow:0 0 4px currentColor}
+.rk-CRITICAL,.rk-HIGH_RISK{background:rgba(255,42,42,.12);color:var(--acc);border:1px solid rgba(255,42,42,.25)}
+.rk-HIGH,.rk-ELEVATED,.rk-FLAGGED{background:rgba(255,94,26,.1);color:var(--acc2);border:1px solid rgba(255,94,26,.2)}
+.rk-MEDIUM,.rk-MEDIUM_RISK{background:rgba(255,179,0,.08);color:var(--amb);border:1px solid rgba(255,179,0,.15)}
+.rk-LOW,.rk-LOW_RISK,.rk-SAFE,.rk-CLEAN,.rk-NONE{background:rgba(0,255,128,.06);color:var(--grn);border:1px solid rgba(0,255,128,.15)}
+
+/* в•ђв•ђв•ђ TABLE в•ђв•ђв•ђ */
+.tb{width:100%;border-collapse:collapse;font-size:1.05rem;margin-top:4px}
+.tb th{text-align:left;color:var(--cyan);padding:6px 8px;border-bottom:1px solid var(--brd);font-size:.9rem;text-transform:uppercase;letter-spacing:1px;font-weight:600;opacity:.8}
+.tb td{padding:6px 8px;border-bottom:1px solid rgba(18,25,46,.6);color:var(--brt);word-break:break-all}
+.tb tr:hover td{background:rgba(0,229,255,.03)}
+
+/* в•ђв•ђв•ђ STATS в•ђв•ђв•ђ */
+.st{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap;align-items:center}
+.st .n{font-size:1.8rem;font-weight:700;color:var(--cyan);font-family:Orbitron;text-shadow:0 0 10px var(--glow-c)}
+.st .ll{font-size:.85rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-left:3px;font-weight:600}
+
+/* в•ђв•ђв•ђ FLAGS в•ђв•ђв•ђ */
+.fl{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.fl span{font-size:.92rem;padding:3px 9px;border-radius:2px;background:rgba(255,94,26,.08);color:var(--acc2);border:1px solid rgba(255,94,26,.2);text-shadow:0 0 4px rgba(255,94,26,.25);font-weight:600;letter-spacing:.4px}
+
+/* в•ђв•ђв•ђ LINKS в•ђв•ђв•ђ */
+.lk{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.lk a{font-size:.95rem;padding:4px 10px;border-radius:2px;background:var(--s2);border:1px solid var(--brd);color:var(--cyan);text-decoration:none;transition:all .15s;text-shadow:0 0 4px var(--glow-c)}
+.lk a:hover{border-color:var(--cyan);box-shadow:0 0 12px var(--glow-c);background:rgba(0,229,255,.04)}
+
+/* в•ђв•ђв•ђ WHOIS в•ђв•ђв•ђ */
+.wh{background:var(--s1);border:1px solid var(--brd);border-radius:2px;padding:10px;font-size:.95rem;line-height:1.5;max-height:240px;overflow-y:auto;white-space:pre-wrap;color:var(--txt)}
+
+/* в•ђв•ђв•ђ SECTION HEADERS в•ђв•ђв•ђ */
+.sec{font-size:.95rem;color:var(--cyan);text-transform:uppercase;letter-spacing:1.5px;margin:14px 0 6px;border-bottom:1px solid var(--brd);padding-bottom:4px;text-shadow:0 0 6px var(--glow-c);font-weight:600}
+
+/* в•ђв•ђв•ђ MISC в•ђв•ђв•ђ */
+.warn{padding:10px 14px;border:1px solid rgba(255,42,42,.3);border-radius:3px;background:rgba(255,42,42,.05);font-size:1.02rem;color:var(--acc);margin-bottom:8px;font-weight:700;text-shadow:0 0 6px var(--glow-r);animation:warnPulse 2s infinite;letter-spacing:.5px}
+@keyframes warnPulse{0%,100%{box-shadow:none}50%{box-shadow:0 0 20px var(--glow-r)}}
+.meter{width:100%;height:6px;background:var(--s2);border-radius:2px;margin:5px 0;overflow:hidden;border:1px solid var(--brd)}
+.meter-f{height:100%;border-radius:2px;transition:width .4s;box-shadow:0 0 8px currentColor}
+/* в•ђв•ђв•ђ SCROLLBAR в•ђв•ђв•ђ */
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--brd);border-radius:2px}::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+
+/* в•ђв•ђв•ђ SELECTION в•ђв•ђв•ђ */
+::selection{background:rgba(0,229,255,.2);color:var(--brt)}
+</style></head><body>
+<canvas id="mx"></canvas>
+<div class="w">
+<div class="hd">
+  <div class="logo">TACHITRACK</div>
+  <div class="sub"><b>smolekoma</b> &times; <b>smolemaru</b> &mdash; OSINT &amp; Crypto Investigation</div>
+  <div id="sline"></div>
+  <div style="font-size:.78rem;color:var(--dim);margin-top:6px;text-align:center">Free public OSINT dashboard</div>
+</div>
+<div class="tabs">
+  <button class="t on" onclick="sw('ip')">IP</button>
+  <button class="t" onclick="sw('phone')">PHONE</button>
+  <button class="t" onclick="sw('email')">EMAIL</button>
+  <button class="t" onclick="sw('user')">USERNAME</button>
+  <button class="t" onclick="sw('domain')">DOMAIN</button>
+  <span class="sp"></span>
+  <button class="t" onclick="sw('btc')">BTC</button>
+  <button class="t" onclick="sw('evm')">EVM</button>
+  <button class="t" onclick="sw('btx')">BTC TX</button>
+  <button class="t" onclick="sw('etx')">EVM TX</button>
+  <button class="t" onclick="sw('risk')">RISK</button>
+  <span class="sp"></span>
+  <button class="t" onclick="sw('pwned')">PWNED</button>
+</div>
+<div class="pn on" id="p-ip"><div class="br"><input id="i-ip" placeholder="8.8.8.8" onkeydown="E(event,'ip')"><button class="bt" onclick="go('ip')">INVESTIGATE</button></div><div class="o" id="o-ip"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">IP Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Geolocation вЂ” country, city, region, postal, coordinates, Google Maps link<br><span style="color:var(--cyan)">\u2022</span> Network вЂ” ISP, organization, ASN, AS name, reverse DNS hostnames<br><span style="color:var(--cyan)">\u2022</span> Threat detection вЂ” proxy/VPN, mobile network, hosting/datacenter flags<br><span style="color:var(--cyan)">\u2022</span> Port scan вЂ” all open ports + service names + danger flags (Shodan InternetDB)<br><span style="color:var(--cyan)">\u2022</span> Vulnerabilities вЂ” CVE list with NVD links, CPE identifiers<br><span style="color:var(--cyan)">\u2022</span> DNSBL вЂ” checked against 8 blacklists (Spamhaus, SpamCop, Barracuda, SORBS...)<br><span style="color:var(--cyan)">\u2022</span> Risk score вЂ” CRITICAL / HIGH / MEDIUM / LOW based on all findings<br><span style="color:var(--dim)">Sources: ip-api.com, Shodan InternetDB, Cloudflare DoH, 8 DNSBL providers</span></div></div></div></div>
+<div class="pn" id="p-phone"><div class="br"><input id="i-phone" placeholder="+14155552671" onkeydown="E(event,'phone')"><button class="bt" onclick="go('phone')">INVESTIGATE</button></div><div class="o" id="o-phone"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Phone Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Validation вЂ” valid/invalid, possible, country code detection<br><span style="color:var(--cyan)">\u2022</span> Classification вЂ” mobile, fixed-line, VoIP, toll-free, premium rate<br><span style="color:var(--cyan)">\u2022</span> Formats вЂ” national, international, E.164, URI for tel: links<br><span style="color:var(--cyan)">\u2022</span> Lookup URLs вЂ” direct links to Truecaller, Sync.me, WhoCalld, Facebook, Telegram<br><span style="color:var(--cyan)">\u2022</span> Google Dorks вЂ” 5 pre-built search queries (click to execute)<br><span style="color:var(--dim)">Sources: libphonenumber-js (offline, instant)</span></div></div></div></div>
+<div class="pn" id="p-email"><div class="br"><input id="i-email" placeholder="user@example.com" onkeydown="E(event,'email')"><button class="bt" onclick="go('email')">INVESTIGATE</button></div><div class="o" id="o-email"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Email Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Gravatar вЂ” real name, location, bio, linked URLs, avatar photo<br><span style="color:var(--cyan)">\u2022</span> Reputation вЂ” score (high/medium/low), suspicious flag, blacklisted, spam<br><span style="color:var(--cyan)">\u2022</span> Breach data вЂ” credentials leaked, known data breaches, social profiles found<br><span style="color:var(--acc)">\u2022</span> <b>Infostealer check</b> вЂ” Hudson Rock/Cavalier API queries real malware logs. Shows computer name, OS, date compromised, malware path if found<br><span style="color:var(--cyan)">\u2022</span> MX validation вЂ” mail server records to verify domain accepts email<br><span style="color:var(--cyan)">\u2022</span> Disposable check вЂ” flags throwaway email domains (mailinator, tempmail, etc.)<br><span style="color:var(--cyan)">\u2022</span> Investigation links вЂ” HIBP, IntelX, DeHashed, LeakPeek, OSINT Industries<br><span style="color:var(--cyan)">\u2022</span> Google Dorks вЂ” 5 queries targeting LinkedIn, Pastebin, PDFs, leaks<br><span style="color:var(--dim)">Sources: Gravatar, emailrep.io, Hudson Rock Cavalier, Cloudflare DoH</span></div></div></div></div>
+<div class="pn" id="p-user"><div class="br"><input id="i-user" placeholder="satoshi" onkeydown="E(event,'user')"><button class="bt" onclick="go('user')">HUNT</button></div><div class="o" id="o-user"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Username Hunt <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> <b>100+ platforms</b> with Sherlock-style body-content matching<br><span style="color:var(--grn)">\u2022</span> <b>Confirmed (green)</b> вЂ” body regex matched a known signature. Very high accuracy.<br><span style="color:var(--amb)">\u2022</span> <b>Likely (amber)</b> вЂ” HTTP status + manual redirect. May have false positives.<br><span style="color:var(--cyan)">\u2022</span> Dev вЂ” GitHub, GitLab, Bitbucket, NPM, PyPI, Docker Hub, StackOverflow, LeetCode, Kaggle...<br><span style="color:var(--cyan)">\u2022</span> Social вЂ” X, Instagram, TikTok, Reddit, YouTube, Facebook, Twitch, LinkedIn, Mastodon, Threads, Bluesky...<br><span style="color:var(--cyan)">\u2022</span> Creative вЂ” SoundCloud, Spotify, Bandcamp, DeviantArt, Dribbble, Behance, ArtStation, 500px, VSCO...<br><span style="color:var(--cyan)">\u2022</span> Gaming вЂ” Steam, Chess.com, Lichess, Roblox, Minecraft, Itch.io, MyAnimeList, Letterboxd...<br><span style="color:var(--cyan)">\u2022</span> Crypto/Web3 вЂ” Keybase, OpenSea, Rarible, Foundation, Mirror.xyz, Farcaster, Lens<br><span style="color:var(--cyan)">\u2022</span> Each found result links directly to the profile<br><span style="color:var(--cyan)">\u2022</span> Deep links вЂ” WhatsMyName, OSINT Industries, Google dorks<br><span style="color:var(--dim)">Method: HEAD+redirect-aware for status sites, GET+regex for body-match sites</span></div></div></div></div>
+<div class="pn" id="p-domain"><div class="br"><input id="i-domain" placeholder="example.com or full URL" onkeydown="E(event,'domain')"><button class="bt" onclick="go('domain')">INVESTIGATE</button></div><div class="o" id="o-domain"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Domain Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> DNS records вЂ” A, AAAA, MX, NS, TXT, CNAME, SOA, CAA (all 8 types)<br><span style="color:var(--cyan)">\u2022</span> Email security вЂ” SPF, DMARC, DKIM, CAA presence scoring<br><span style="color:var(--cyan)">\u2022</span> Subdomain enumeration вЂ” via certificate transparency (crt.sh), flags admin/staging/vpn/jenkins/etc<br><span style="color:var(--cyan)">\u2022</span> WHOIS / RDAP вЂ” registrar, creation/expiry dates, registrant info, nameservers<br><span style="color:var(--cyan)">\u2022</span> SSL certificates вЂ” issuer, validity dates, Subject Alternative Names<br><span style="color:var(--cyan)">\u2022</span> Tech stack вЂ” server fingerprint (Cloudflare, Vercel, Netlify, AWS, Nginx...)<br><span style="color:var(--cyan)">\u2022</span> Security headers вЂ” checks HSTS, X-Frame-Options, CSP, X-Content-Type-Options<br><span style="color:var(--acc)">\u2022</span> <b>Malware check</b> вЂ” URLhaus (abuse.ch) flags known malicious/phishing URLs<br><span style="color:var(--cyan)">\u2022</span> Wayback Machine вЂ” latest archived snapshot with link<br><span style="color:var(--cyan)">\u2022</span> Investigation links вЂ” VirusTotal, URLscan, SecurityTrails, Shodan, Archive.today<br><span style="color:var(--dim)">Sources: Cloudflare DoH, crt.sh, RDAP, who-dat, archive.org, URLhaus, target HTTP</span></div></div></div></div>
+<div class="pn" id="p-btc"><div class="br"><input id="i-btc" placeholder="bc1q... or 1A1z..." onkeydown="E(event,'btc')"><button class="bt" onclick="go('btc')">INVESTIGATE</button></div><div class="o" id="o-btc"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">BTC Wallet Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Balance вЂ” current balance, total received, total spent (BTC)<br><span style="color:var(--cyan)">\u2022</span> Activity вЂ” transaction count, UTXO count, pending mempool txs<br><span style="color:var(--cyan)">\u2022</span> Transaction history вЂ” 10 recent txs with hash, block, time, fee, input/output counts<br><span style="color:var(--cyan)">\u2022</span> Risk flags вЂ” FULLY_DRAINED, HIGH_VOLUME, PENDING_TXS<br><span style="color:var(--cyan)">\u2022</span> Clickable TX hashes вЂ” open directly in mempool.space<br><span style="color:var(--cyan)">\u2022</span> Investigation links вЂ” mempool.space, Blockchair, Cielo, OXT.me, Arkham Intelligence, Chainabuse, WalletExplorer<br><span style="color:var(--dim)">Sources: mempool.space API, blockchain.info fallback</span></div></div></div></div>
+<div class="pn" id="p-evm"><div class="br"><select id="s-evm"><option value="eth">ETH</option><option value="base">BASE</option><option value="bsc">BNB</option><option value="arb">ARB</option><option value="op">OP</option><option value="polygon">POLYGON</option><option value="avax">AVAX</option><option value="blast">BLAST</option><option value="linea">LINEA</option><option value="scroll">SCROLL</option><option value="zksync">ZKSYNC</option><option value="mantle">MANTLE</option><option value="ftm">FTM</option></select><input id="i-evm" placeholder="0x..." onkeydown="E(event,'evm')"><button class="bt" onclick="go('evm')">INVESTIGATE</button></div><div class="o" id="o-evm"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">EVM Wallet Investigation <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Chains вЂ” Ethereum, Base, BNB, Arbitrum, Optimism, Polygon, Avalanche, Blast, Linea, Scroll, zkSync, Mantle, Fantom<br><span style="color:var(--cyan)">\u2022</span> Balance вЂ” native token balance + USD value (when available)<br><span style="color:var(--cyan)">\u2022</span> Identity вЂ” ENS name, contract name, verified contract status, creator address<br><span style="color:var(--cyan)">\u2022</span> Token holdings вЂ” top 25 ERC-20 tokens with symbol, balance, contract address<br><span style="color:var(--cyan)">\u2022</span> NFT count вЂ” total ERC-721 + ERC-1155 holdings<br><span style="color:var(--cyan)">\u2022</span> Recent transactions вЂ” 10 txs with method name, value, status, fee<br><span style="color:var(--acc)">\u2022</span> <b>Token transfers</b> вЂ” ERC-20/721/1155 transfers with token, amount, from/to, type<br><span style="color:var(--cyan)">\u2022</span> Activity stats вЂ” TX count, token transfer count, gas used, validations<br><span style="color:var(--cyan)">\u2022</span> Risk flags вЂ” CONTRACT, ZERO_BALANCE, HIGH_ACTIVITY, NFT_HEAVY<br><span style="color:var(--cyan)">\u2022</span> Investigation links вЂ” Explorer, Cielo, Arkham, MetaSleuth, DeBank, Chainabuse, Dune, Socketscan<br><span style="color:var(--dim)">Sources: Blockscout API v2 (ETH/Base/Arb/OP/zkSync), public RPC fallback</span></div></div></div></div>
+<div class="pn" id="p-btx"><div class="br"><input id="i-btx" placeholder="BTC tx hash" onkeydown="E(event,'btx')"><button class="bt" onclick="go('btx')">LOOKUP</button></div><div class="o" id="o-btx"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">BTC Transaction Lookup <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Status вЂ” confirmed/pending, block height, timestamp<br><span style="color:var(--cyan)">\u2022</span> Fee analysis вЂ” total fee (sats), fee rate (sat/vB), size, weight<br><span style="color:var(--cyan)">\u2022</span> Flow вЂ” input count, output count, total BTC in, total BTC out<br><span style="color:var(--dim)">Source: mempool.space</span></div></div></div></div>
+<div class="pn" id="p-etx"><div class="br"><select id="s-etx"><option value="eth">ETH</option><option value="base">BASE</option><option value="bsc">BNB</option><option value="arb">ARB</option><option value="op">OP</option><option value="polygon">POLYGON</option><option value="avax">AVAX</option><option value="blast">BLAST</option><option value="linea">LINEA</option><option value="scroll">SCROLL</option><option value="zksync">ZKSYNC</option><option value="mantle">MANTLE</option><option value="ftm">FTM</option></select><input id="i-etx" placeholder="EVM tx hash 0x..." onkeydown="E(event,'etx')"><button class="bt" onclick="go('etx')">LOOKUP</button></div><div class="o" id="o-etx"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">EVM Transaction Lookup <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Status вЂ” SUCCESS/FAILED/PENDING, block number<br><span style="color:var(--cyan)">\u2022</span> Addresses вЂ” from, to (or contract creation)<br><span style="color:var(--cyan)">\u2022</span> Value вЂ” native token amount transferred<br><span style="color:var(--cyan)">\u2022</span> Gas вЂ” gas used, gas price (gwei), total fee<br><span style="color:var(--dim)">Source: public RPC (3 fallbacks per chain)</span></div></div></div></div>
+<div class="pn" id="p-risk"><div class="br"><input id="i-risk" placeholder="BTC or ETH address" onkeydown="E(event,'risk')"><button class="bt" onclick="go('risk')">ANALYZE</button></div><div class="o" id="o-risk"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Wallet Risk Analysis <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Risk score вЂ” 0 to 100 with visual meter<br><span style="color:var(--cyan)">\u2022</span> Risk level вЂ” LOW_RISK / MEDIUM_RISK / HIGH_RISK<br><span style="color:var(--cyan)">\u2022</span> Pattern flags вЂ” FULLY_DRAINED, EXTREME_VOLUME, HIGH_ACTIVITY, MANY_UTXOS, ZERO_BALANCE, CONTRACT<br><span style="color:var(--cyan)">\u2022</span> Supports both BTC and ETH addresses (auto-detected)<br><span style="color:var(--cyan)">\u2022</span> Investigation links вЂ” Chainabuse, Cielo, Arkham, MetaSleuth, DeBank, OXT.me<br><span style="color:var(--dim)">Sources: mempool.space (BTC), public RPC (ETH)</span></div></div></div></div>
+<div class="pn" id="p-pwned"><div class="br"><input id="i-pwned" type="password" placeholder="password" onkeydown="E(event,'pwned')"><button class="bt" onclick="go('pwned')">CHECK</button></div><div class="o" id="o-pwned"><div class="ms" style="text-align:left;padding:12px"><div style="color:var(--brt);font-size:.92rem;font-weight:600;margin-bottom:6px">Password Breach Check <span style="color:var(--dim);font-weight:400">free web</span></div><div style="font-size:.8rem;line-height:1.6;color:var(--txt)"><span style="color:var(--cyan)">\u2022</span> Checks against Have I Been Pwned database (billions of breached passwords)<br><span style="color:var(--cyan)">\u2022</span> k-anonymity вЂ” your password is hashed in the browser. Only the SHA-1 hash reaches TACHITRACK; only a 5-character prefix reaches HIBP<br><span style="color:var(--cyan)">\u2022</span> Returns exact breach count + risk level (SAFE / LOW / MEDIUM / HIGH / CRITICAL)<br><span style="color:var(--dim)">Source: HIBP Pwned Passwords API (k-anonymity model)</span></div></div></div></div>
+</div>
+<script>
+function sw(id){document.querySelectorAll('.t').forEach(function(t){t.classList.remove('on')});document.querySelectorAll('.pn').forEach(function(p){p.classList.remove('on')});document.getElementById('p-'+id).classList.add('on');var ts=document.querySelectorAll('.t');for(var i=0;i<ts.length;i++){if(ts[i].getAttribute('onclick').indexOf("'"+id+"'")!==-1)ts[i].classList.add('on')}var inp=document.getElementById('i-'+id);if(inp)inp.focus()}
+function E(e,id){if(e.key==='Enter')go(id)}
+
+function K(l,v){return '<div class="c"><div class="l">'+l+'</div><div class="v">'+(v==null?'\u2014':v)+'</div></div>'}
+function L(u,t){return '<a href="'+u+'" target="_blank" rel="noopener">'+t+'</a>'}
+function links(obj){if(!obj)return'';var h='<div class="lk">';Object.keys(obj).forEach(function(k){if(obj[k]&&String(obj[k]).indexOf('http')===0)h+=L(obj[k],k.replace(/_/g,' '))});return h+'</div>'}
+function flags(arr){if(!arr||!arr.length)return'';var h='<div class="fl">';arr.forEach(function(f){h+='<span>'+f+'</span>'});return h+'</div>'}
+
+async function sha1Hex(text){
+  var data = new TextEncoder().encode(text);
+  var buf = await crypto.subtle.digest('SHA-1', data);
+  return Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2,'0') }).join('').toUpperCase();
+}
+
+async function go(id){
+  var v=document.getElementById('i-'+id).value.trim();if(!v)return;
+  var el=document.getElementById('o-'+id);el.className='o ld';el.innerHTML='';
+  var p={ip:'/api/ip/',phone:'/api/phone/',email:'/api/email/',user:'/api/user/',domain:'/api/domain/',btc:'/api/btc/',btx:'/api/btc-tx/',risk:'/api/risk/'};
+  var path;
+  if(id==='pwned')path='/api/pwned?h='+encodeURIComponent(await sha1Hex(v));
+  else if(id==='evm')path='/api/evm/'+document.getElementById('s-evm').value+'/'+encodeURIComponent(v);
+  else if(id==='etx')path='/api/evm-tx/'+document.getElementById('s-etx').value+'/'+encodeURIComponent(v);
+  else path=p[id]+encodeURIComponent(v);
+  fetch(location.origin+path).then(function(r){
+    return r.json().then(function(d){ return { status:r.status, body:d } });
+  }).then(function(res){
+    el.className='o';
+    var d = res.body;
+    if (res.status === 402) {
+      el.innerHTML = '<div class="ms er">'+(d.message||'Service unavailable')+'</div>';
+      return;
+    }
+    if(d.error){el.innerHTML='<div class="ms er">'+d.error+'</div>';return}
+    R(id,d,el);
+  }).catch(function(e){el.className='o';el.innerHTML='<div class="ms er">'+e.message+'</div>'})
+}
+
+function R(id,d,el){var h='';
+
+// в”Ђв”Ђ IP в”Ђв”Ђ
+if(id==='ip'){
+  if(d.geo){h+='<div class="g">'+K('IP',d.ip)+K('Country',d.geo.country+' ('+d.geo.code+')')+K('Region',d.geo.region)+K('City',d.geo.city)+K('ZIP',d.geo.zip)+K('ISP',d.geo.isp)+K('Org',d.geo.org)+K('ASN',d.geo.as)+K('AS Name',d.geo.as_name)+K('Timezone',d.geo.tz)+K('Reverse DNS',d.geo.reverse)
+    +K('Proxy/VPN',d.threats.proxy?'<span style="color:var(--acc)">YES \u26A0</span>':'<span style="color:var(--grn)">NO</span>')
+    +K('Hosting/DC',d.threats.hosting?'<span style="color:var(--amb)">YES</span>':'NO')
+    +K('Mobile',d.threats.mobile?'YES':'NO')
+    +K('Map',L(d.map,'Google Maps'))+'</div>'}
+  if(d.reverse_dns&&d.reverse_dns.length){h+='<div class="sec">Reverse DNS (PTR)</div>';d.reverse_dns.forEach(function(r){h+='<div style="font-size:.82rem;color:var(--cyan)">'+r+'</div>'})}
+  if(d.ports){
+    h+='<div class="sec">Ports &amp; Services (Shodan InternetDB)</div>';
+    h+='<div class="st"><span class="n">'+d.ports.ports.length+'</span><span class="ll">ports</span><span class="n">'+d.ports.vulns.length+'</span><span class="ll">CVEs</span><span class="rk rk-'+d.risk+'">'+d.risk+'</span></div>';
+    if(d.ports.hostnames.length)h+=K('Hostnames',d.ports.hostnames.join(', '));
+    if(d.ports.ports.length){h+='<table class="tb"><tr><th>Port</th><th>Service</th><th>Risk</th></tr>';d.ports.ports.forEach(function(p){h+='<tr><td style="color:var(--cyan)">'+p.port+'</td><td>'+p.svc+'</td><td>'+(p.danger?'<span style="color:var(--acc)">\u26A0</span>':'')+'</td></tr>'});h+='</table>'}
+    if(d.ports.vulns.length){h+='<div class="sec">Vulnerabilities</div><div class="lk">';d.ports.vulns.forEach(function(v){h+=L(v.url,v.id)});h+='</div>'}
+    if(d.ports.tags.length){h+='<div class="fl">';d.ports.tags.forEach(function(t){h+='<span>'+t+'</span>'});h+='</div>'}
+  }
+  if(d.blacklists){h+='<div class="sec">DNSBL Blacklists</div>';if(d.blacklists.listed>0){h+='<span class="rk rk-HIGH">\u26A0 LISTED '+d.blacklists.listed+'/'+d.blacklists.checked+'</span><table class="tb" style="margin-top:3px"><tr><th>List</th><th>Status</th></tr>';d.blacklists.results.forEach(function(b){h+='<tr><td>'+b.list+'</td><td style="color:'+(b.listed?'var(--acc)':'var(--grn)')+'">'+(b.listed?'LISTED':'clean')+'</td></tr>'});h+='</table>'}else{h+='<span class="rk rk-SAFE">CLEAN 0/'+d.blacklists.checked+'</span>'}}
+  if(d.abuseipdb){h+='<div class="sec">AbuseIPDB</div><div class="g">'+K('Abuse Score',d.abuseipdb.abuse_score+'%'+(d.abuseipdb.abuse_score>50?' <span style="color:var(--acc)">\u26A0</span>':''))+K('Total Reports',d.abuseipdb.total_reports)+K('Last Reported',d.abuseipdb.last_reported)+K('Usage',d.abuseipdb.usage_type)+K('Tor',d.abuseipdb.is_tor?'<span style="color:var(--acc)">YES</span>':'NO')+K('Whitelisted',d.abuseipdb.is_whitelisted?'<span style="color:var(--grn)">YES</span>':'NO')+K('Domain',d.abuseipdb.domain)+'</div>';if(d.abuseipdb.reports&&d.abuseipdb.reports.length){h+='<table class="tb" style="margin-top:3px"><tr><th>Date</th><th>Categories</th><th>Comment</th></tr>';d.abuseipdb.reports.forEach(function(r){h+='<tr><td style="font-size:.88rem">'+(r.date||'?').substring(0,10)+'</td><td>'+(r.categories||[]).join(',')+'</td><td style="font-size:.88rem">'+(r.comment||'')+'</td></tr>'});h+='</table>'}}
+  if(d.virustotal){h+='<div class="sec">VirusTotal</div><div class="g">'+K('Malicious','<span style="color:'+(d.virustotal.malicious>0?'var(--acc)':'var(--grn)')+'">'+d.virustotal.malicious+' engines</span>')+K('Suspicious',d.virustotal.suspicious)+K('Harmless',d.virustotal.harmless)+K('Undetected',d.virustotal.undetected)+K('Reputation',d.virustotal.reputation)+K('AS Owner',d.virustotal.as_owner)+K('Network',d.virustotal.network)+'</div>'}
+  if(d.geo)h+='<div style="font-size:.65rem;color:var(--dim);margin-top:3px">src: '+d.geo.src+'</div>';
+}
+
+// в”Ђв”Ђ PHONE в”Ђв”Ђ
+else if(id==='phone'){
+  h='<div class="g">'+K('Valid',d.valid?'<span style="color:var(--grn)">YES</span>':'<span style="color:var(--acc)">NO</span>')+K('Country',d.country)+K('Code',d.code)+K('Type',d.type)+K('National',d.national)+K('International',d.international)+K('E.164',d.e164)+K('URI',d.uri)+(d.carrier&&d.carrier.name?K('Carrier','<span style="color:var(--cyan)">'+d.carrier.name+'</span>')+K('Line Type',d.carrier.type)+K('Location',d.carrier.location):'')+'</div>';
+  if(d.lookup_urls){h+='<div class="sec">Lookup Services</div>'+links(d.lookup_urls)}
+  if(d.dorks&&d.dorks.length){h+='<div class="sec">Google Dorks (click to search)</div>';d.dorks.forEach(function(dk){h+='<div style="font-size:.78rem;color:var(--cyan);margin-bottom:1px;cursor:pointer;text-decoration:underline" onclick="window.open(\'https://google.com/search?q=\'+encodeURIComponent(this.textContent))">'+dk+'</div>'})}
+}
+
+// в”Ђв”Ђ EMAIL в”Ђв”Ђ
+else if(id==='email'){
+  h='<div class="g">'+K('Email',d.email)+K('Domain',d.domain)+K('Has MX',d.has_mx?'<span style="color:var(--grn)">YES</span>':'<span style="color:var(--acc)">NO</span>')+K('Disposable',d.is_disposable?'<span style="color:var(--acc)">YES \u26A0</span>':'<span style="color:var(--grn)">NO</span>')+'</div>';
+  if(d.mx_records&&d.mx_records.length){h+='<div class="c" style="margin-top:3px"><div class="l">MX Records</div><div class="v" style="font-size:.78rem">'+d.mx_records.join(', ')+'</div></div>'}
+  if(d.gravatar){h+='<div class="sec">Gravatar Profile</div><div class="g">'+K('Name',d.gravatar.name)+K('Location',d.gravatar.location)+K('About',d.gravatar.about)+(d.gravatar.avatar?K('Avatar','<img src="'+d.gravatar.avatar+'" style="width:36px;border-radius:3px">'):'')+'</div>';if(d.gravatar.urls&&d.gravatar.urls.length){h+='<div class="lk">';d.gravatar.urls.forEach(function(u){h+=L(u.url,u.title||'link')});h+='</div>'}}
+  if(d.reputation){h+='<div class="sec">Email Reputation (emailrep.io)</div><div class="g">'+K('Score','<span class="rk rk-'+(d.reputation.score==='high'?'SAFE':d.reputation.score==='medium'?'MEDIUM':'HIGH')+'">'+d.reputation.score+'</span>')+K('Suspicious',d.reputation.suspicious?'<span style="color:var(--acc)">YES</span>':'NO')+K('Blacklisted',d.reputation.blacklisted?'YES':'NO')+K('Credentials Leaked',d.reputation.credentials_leaked?'<span style="color:var(--acc)">YES</span>':'NO')+K('Data Breach',d.reputation.data_breach?'<span style="color:var(--acc)">YES</span>':'NO')+K('Malicious Activity',d.reputation.malicious_activity?'YES':'NO')+K('Spam',d.reputation.spam?'YES':'NO')+K('References',d.reputation.references)+K('Profiles',d.reputation.profiles?d.reputation.profiles.join(', '):null)+'</div>'}
+  if(d.infostealer&&d.infostealer.compromised){h+='<div class="warn">\u26A0 INFOSTEALER ALERT (Hudson Rock / Cavalier) вЂ” Found in '+d.infostealer.count+' stealer log(s)</div>';if(d.infostealer.stealers&&d.infostealer.stealers.length){h+='<table class="tb"><tr><th>Computer</th><th>OS</th><th>Date</th><th>Malware</th></tr>';d.infostealer.stealers.forEach(function(s){h+='<tr><td>'+s.computer_name+'</td><td>'+s.os+'</td><td>'+s.date+'</td><td style="font-size:.72rem">'+s.malware+'</td></tr>'});h+='</table>'}}
+  if(d.lookup_urls){h+='<div class="sec">Investigation Tools</div>'+links(d.lookup_urls)}
+  if(d.dorks&&d.dorks.length){h+='<div class="sec">Google Dorks</div>';d.dorks.forEach(function(dk){h+='<div style="font-size:.78rem;color:var(--cyan);margin-bottom:1px;cursor:pointer;text-decoration:underline" onclick="window.open(\'https://google.com/search?q=\'+encodeURIComponent(this.textContent))">'+dk+'</div>'})}
+}
+
+// в”Ђв”Ђ USERNAME в”Ђв”Ђ
+else if(id==='user'){
+  h='<div class="st"><span class="n">'+d.found+'</span><span class="ll">found</span><span class="n">'+(d.confirmed||0)+'</span><span class="ll">confirmed</span><span class="n">'+d.total+'</span><span class="ll">checked</span></div>';
+  h+='<div style="font-size:.72rem;color:var(--dim);margin-bottom:6px;line-height:1.4"><span style="color:var(--grn)">\u25CF</span> confirmed (body match) &nbsp;&nbsp; <span style="color:var(--amb)">\u25CF</span> likely (HTTP status only) &nbsp;&nbsp; <span style="color:var(--dim)">\u25CB</span> not found</div>';
+  h+='<div class="ug">';
+  d.results.forEach(function(r){
+    var foundColor = r.found ? (r.confidence==='confirmed'?'var(--grn)':'var(--amb)') : 'var(--dim)';
+    var dot = r.found ? (r.confidence==='confirmed'?'\u25CF':'\u25D0') : '\u25CB';
+    var label = r.found
+      ? '<a href="'+r.url+'" target="_blank" style="color:'+foundColor+';text-decoration:none;font-size:.82rem">'+r.name+'</a>'
+      : '<span style="font-size:.82rem;color:var(--dim)">'+r.name+'</span>';
+    h+='<div class="ui '+(r.found?'f':'nf')+'" title="'+(r.confidence||'')+'"><span style="color:'+foundColor+';font-size:.72rem;margin-right:4px">'+dot+'</span>'+label+'</div>';
+  });
+  h+='</div>';
+  if(d.note) h+='<div style="font-size:.72rem;color:var(--dim);margin-top:8px;padding:8px;border-left:2px solid var(--brd)"><b>Note:</b> '+d.note+'</div>';
+  if(d.lookup_urls){h+='<div class="sec">Deep Investigation</div>'+links(d.lookup_urls)}
+}
+
+// в”Ђв”Ђ DOMAIN в”Ђв”Ђ
+else if(id==='domain'){
+  if(d.is_subdomain)h+='<div style="font-size:.78rem;color:var(--amb);margin-bottom:4px">\u26A0 Subdomain detected. WHOIS shows root: '+d.root_domain+'</div>';
+  // Tech & HTTP
+  if(d.tech&&d.tech.length){h+='<div class="g">'+K('Tech Stack','<span style="color:var(--cyan)">'+d.tech.join(', ')+'</span>')+K('HTTP Status',d.http?.status)+'</div>'}
+  if(d.http&&d.http.missing_security&&d.http.missing_security.length)h+=K('Missing Security Headers','<span style="color:var(--acc)">'+d.http.missing_security.join(', ')+'</span>');
+  // Email security
+  if(d.email_security){h+='<div class="sec">Email Security</div><div style="display:flex;gap:2px;flex-wrap:wrap">';var es=d.email_security;h+='<span class="rk rk-'+(es.spf?'SAFE':'HIGH')+'">SPF '+(es.spf?'OK':'MISSING')+'</span><span class="rk rk-'+(es.dmarc?'SAFE':'HIGH')+'">DMARC '+(es.dmarc?'OK':'MISSING')+'</span><span class="rk rk-'+(es.dkim?'SAFE':'MEDIUM')+'">DKIM '+(es.dkim?'OK':'?')+'</span><span class="rk rk-'+(es.caa?'SAFE':'MEDIUM')+'">CAA '+(es.caa?'OK':'?')+'</span></div>'}
+  // DNS
+  if(d.dns&&Object.keys(d.dns).length){h+='<div class="sec">DNS Records</div><table class="tb"><tr><th>Type</th><th>Value</th><th>TTL</th></tr>';Object.keys(d.dns).forEach(function(t){d.dns[t].forEach(function(r){h+='<tr><td style="color:var(--cyan)">'+t+'</td><td>'+String(r.val).replace(/"/g,'')+'</td><td>'+r.ttl+'</td></tr>'})});h+='</table>'}
+  // Malware
+  if(d.malware){h+='<div class="sec">Malware Check (URLhaus)</div>';h+='<span class="rk rk-'+d.malware.threat+'">'+d.malware.threat+'</span> '+d.malware.url_count+' malicious URLs';if(d.malware.urls&&d.malware.urls.length){h+='<table class="tb" style="margin-top:3px"><tr><th>URL</th><th>Threat</th><th>Date</th></tr>';d.malware.urls.forEach(function(u){h+='<tr><td style="font-size:.72rem">'+u.url+'</td><td>'+u.threat+'</td><td>'+u.date+'</td></tr>'});h+='</table>'}}
+  if(d.ssl&&d.ssl.length){h+='<div class="sec">SSL Certificates</div><table class="tb"><tr><th>CN</th><th>Issuer</th><th>From</th><th>To</th><th>SANs</th></tr>';d.ssl.forEach(function(c){h+='<tr><td style="color:var(--cyan)">'+c.common_name+'</td><td style="font-size:.7rem">'+(c.issuer||'').substring(0,40)+'</td><td style="font-size:.7rem">'+c.not_before+'</td><td style="font-size:.7rem">'+c.not_after+'</td><td style="font-size:.65rem">'+(c.san?c.san.slice(0,5).join(', '):'')+'</td></tr>'});h+='</table>'}
+  // Wayback
+  if(d.wayback){h+='<div class="sec">Wayback Machine</div>';h+=d.wayback.available?K('Latest Snapshot',L(d.wayback.url,'View ('+d.wayback.timestamp+')')):'<div style="font-size:.78rem;color:var(--dim)">No snapshots found</div>'}
+  // Subdomains
+  if(d.subdomains&&d.subdomains.total>0){h+='<div class="sec">Subdomains ('+d.subdomains.total+' total, '+d.subdomains.interesting.length+' interesting)</div>';if(d.subdomains.interesting.length){h+='<div style="color:var(--amb);font-size:.78rem;margin-bottom:2px">Interesting:</div>';d.subdomains.interesting.forEach(function(s){h+='<div style="font-size:.78rem;color:var(--amb)">'+s.sub+'</div>'})}h+='<div style="max-height:120px;overflow-y:auto;font-size:.75rem;line-height:1.5;color:var(--dim);margin-top:2px">';d.subdomains.list.forEach(function(s){h+='<div>'+s.sub+'</div>'});h+='</div>'}
+  // WHOIS
+  if(d.whois){h+='<div class="sec">WHOIS</div><div class="wh">'+d.whois+'</div>'}
+  // Investigation links
+  if(d.lookup_urls){h+='<div class="sec">Investigation Tools</div>'+links(d.lookup_urls)}
+}
+
+// в”Ђв”Ђ BTC в”Ђв”Ђ
+else if(id==='btc'){
+  if(d.intel){
+    var intelColor=d.intel.risk==='CRITICAL'?'var(--acc)':d.intel.risk==='HIGH'?'var(--acc2)':'var(--amb)';
+    h+='<div style="padding:8px 10px;border:1px solid '+intelColor+';border-radius:3px;background:rgba(255,42,42,.04);margin-bottom:6px"><div style="font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px">IDENTIFIED ENTITY</div><div style="font-size:.95rem;color:'+intelColor+';font-weight:700;margin-top:2px">'+d.intel.label+'</div><div style="font-size:.78rem;color:var(--dim);margin-top:2px">Category: <span style="color:var(--cyan)">'+d.intel.category+'</span> \u2022 Risk: <span style="color:'+intelColor+'">'+d.intel.risk+'</span></div></div>';
+  }
+
+  if(d.risk_score!==undefined){
+    var mc=d.risk_score>=60?'var(--acc)':d.risk_score>=30?'var(--amb)':'var(--grn)';
+    h+='<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;padding:8px;background:var(--s2);border:1px solid var(--brd);border-radius:3px">';
+    h+='<div><div style="font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:1.2px">Risk Score</div><div style="font-family:Orbitron;font-size:1.8rem;font-weight:900;color:'+mc+';line-height:1">'+d.risk_score+'<span style="font-size:.78rem;color:var(--dim)">/100</span></div></div>';
+    h+='<div style="flex:1"><span class="rk rk-'+d.risk_level+'" style="font-size:.85rem;padding:3px 8px">'+d.risk_level.replace(/_/g,' ')+'</span><div class="meter" style="margin-top:4px"><div class="meter-f" style="width:'+d.risk_score+'%;background:'+mc+'"></div></div></div>';
+    h+='</div>';
+  }
+
+  h+='<div class="g">'+K('Address','<span style="font-size:.75rem">'+d.addr+'</span>')
+    +K('Balance',d.bal+' BTC')
+    +K('Received',d.recv+' BTC')
+    +K('Spent',d.spent+' BTC')
+    +K('TX Count',d.tx_count)
+    +K('UTXOs',d.utxos)
+    +(d.wallet_age_known && d.wallet_age_days!==null?K('Wallet Age',d.wallet_age_days+' days'+(d.wallet_age_days<7?' <span style="color:var(--acc)">\u26A0 NEW</span>':d.wallet_age_days<30?' <span style="color:var(--amb)">\u26A0 YOUNG</span>':'')):(d.wallet_age_known===false?K('Wallet Age','<span style="color:var(--dim)">partial history</span>'):''))
+    +(d.first_seen?K('First Seen',d.first_seen.substring(0,10)):'')
+    +(d.mempool_txs?K('Pending','<span style="color:var(--amb)">'+d.mempool_txs+'</span>'):'')
+    +'</div>'+flags(d.flags);
+  if(d.txs&&d.txs.length){h+='<div class="sec">Recent Transactions</div><table class="tb"><tr><th>Hash</th><th>Block</th><th>Time</th><th>Fee</th><th>In/Out</th></tr>';d.txs.forEach(function(tx){h+='<tr><td style="color:var(--cyan);font-size:.72rem;cursor:pointer" onclick="window.open(\'https://mempool.space/tx/'+tx.hash+'\')">'+tx.hash.substring(0,14)+'...</td><td>'+(tx.block||'pending')+'</td><td style="font-size:.7rem">'+(tx.time?tx.time.substring(0,10):'?')+'</td><td>'+tx.fee+'</td><td>'+tx.inputs+'/'+tx.outputs+'</td></tr>'});h+='</table>'}
+  h+='<div class="sec">Investigation Tools</div>'+links(d.lookup_urls);
+  if(d.src)h+='<div style="font-size:.65rem;color:var(--dim);margin-top:2px">via '+d.src+'</div>';
+}
+
+// в”Ђв”Ђ EVM в”Ђв”Ђ
+else if(id==='evm'){
+  // CRITICAL: OFAC / intel warning banner at top
+  if(d.flags&&d.flags.indexOf('OFAC_SANCTIONED')>=0){h+='<div class="warn" style="font-size:.85rem">\u26D4 OFAC SANCTIONED ADDRESS \u2014 US persons prohibited from dealing with this address</div>'}
+  if(d.intel){
+    var intelColor=d.intel.risk==='CRITICAL'?'var(--acc)':d.intel.risk==='HIGH'?'var(--acc2)':d.intel.risk==='MEDIUM'?'var(--amb)':'var(--grn)';
+    h+='<div style="padding:8px 10px;border:1px solid '+intelColor+';border-radius:3px;background:rgba(255,42,42,.04);margin-bottom:6px"><div style="font-size:.72rem;color:var(--dim);text-transform:uppercase;letter-spacing:1.5px">IDENTIFIED ENTITY</div><div style="font-size:.95rem;color:'+intelColor+';font-weight:700;margin-top:2px">'+d.intel.label+'</div><div style="font-size:.78rem;color:var(--dim);margin-top:2px">Category: <span style="color:var(--cyan)">'+d.intel.category+'</span> \u2022 Risk: <span style="color:'+intelColor+'">'+d.intel.risk+'</span></div></div>';
+  }
+
+  // Risk score prominent display
+  if(d.risk_score!==undefined){
+    var mc=d.risk_score>=60?'var(--acc)':d.risk_score>=30?'var(--amb)':'var(--grn)';
+    h+='<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;padding:8px;background:var(--s2);border:1px solid var(--brd);border-radius:3px">';
+    h+='<div><div style="font-size:.7rem;color:var(--dim);text-transform:uppercase;letter-spacing:1.2px">Risk Score</div><div style="font-family:Orbitron;font-size:1.8rem;font-weight:900;color:'+mc+';line-height:1">'+d.risk_score+'<span style="font-size:.78rem;color:var(--dim)">/100</span></div></div>';
+    h+='<div style="flex:1"><span class="rk rk-'+d.risk_level+'" style="font-size:.85rem;padding:3px 8px">'+d.risk_level.replace(/_/g,' ')+'</span><div class="meter" style="margin-top:4px"><div class="meter-f" style="width:'+d.risk_score+'%;background:'+mc+'"></div></div></div>';
+    h+='</div>';
+  }
+
+  h+='<div class="g">'+K('Chain',d.chain)
+    +K('Address','<span style="font-size:.75rem">'+d.addr+'</span>')
+    +K('Type','<span style="color:'+(d.type==='CONTRACT'?'var(--amb)':'var(--grn)')+'">'+d.type+'</span>')
+    +K('Balance',d.bal+' '+d.symbol)
+    +(d.ens?K('ENS',(d.ens_avatar?'<img src="'+d.ens_avatar+'" style="width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:4px">':'')+'<span style="color:var(--cyan)">'+d.ens+'</span>'):'')
+    +(d.name?K('Label',d.name):'')
+    +(d.wallet_age_days!==undefined?K('Wallet Age',d.wallet_age_days+' days'+(d.wallet_age_days<7?' <span style="color:var(--acc)">\u26A0 NEW</span>':d.wallet_age_days<30?' <span style="color:var(--amb)">\u26A0 YOUNG</span>':'')):'')
+    +(d.tx_count!=null?K('TX Count',d.tx_count):'')
+    +(d.token_transfers?K('Token Transfers',d.token_transfers):'')
+    +(d.nft_count?K('NFTs',d.nft_count):'')
+    +(d.is_verified?K('Verified','<span style="color:var(--grn)">YES \u2713</span>'):'')
+    +(d.creator?K('Creator','<span style="font-size:.7rem">'+d.creator+'</span>'):'')
+    +'</div>'+flags(d.flags);
+
+  // Counterparty analysis вЂ” key scam investigation feature
+  if(d.top_counterparties&&d.top_counterparties.length){
+    h+='<div class="sec">Top Counterparties (Entity Analysis)</div>';
+    h+='<table class="tb"><tr><th>Address</th><th>Label</th><th>Category</th><th>TXs</th></tr>';
+    d.top_counterparties.forEach(function(c){
+      var cat=c.category||'\u2014';var catColor=c.risk==='CRITICAL'?'var(--acc)':c.risk==='HIGH'?'var(--acc2)':c.category==='EXCHANGE'?'var(--grn)':c.category==='DEX'?'var(--cyan)':c.category==='BRIDGE'?'var(--amb)':'var(--dim)';
+      h+='<tr><td style="font-size:.72rem;color:var(--cyan);cursor:pointer" onclick="document.getElementById(\'i-evm\').value=\''+c.address+'\';go(\'evm\')">'+c.address.substring(0,10)+'...</td><td style="font-size:.78rem;color:'+catColor+'">'+(c.label||'unknown')+'</td><td style="color:'+catColor+';font-size:.78rem">'+cat+'</td><td>'+c.count+'</td></tr>';
+    });
+    h+='</table>';
+  }
+
+  if(d.tokens&&d.tokens.length){
+    h+='<div class="sec">Token Holdings ('+d.tokens.length+')</div><table class="tb"><tr><th>Token</th><th>Balance</th><th>Contract</th></tr>';
+    d.tokens.forEach(function(t){h+='<tr><td style="color:var(--cyan)">'+(t.symbol||'?')+'</td><td>'+t.balance+'</td><td style="font-size:.68rem">'+(t.contract?t.contract.substring(0,12)+'...':'')+'</td></tr>'});
+    h+='</table>';
+  }
+
+  if(d.txs&&d.txs.length){
+    h+='<div class="sec">Recent Transactions</div><table class="tb"><tr><th>Hash</th><th>Method</th><th>From / To</th><th>Value</th><th>Status</th></tr>';
+    d.txs.forEach(function(tx){
+      var fl=tx.from_label?'<span style="color:var(--amb)">\u2190 '+tx.from_label+'</span>':(tx.from?tx.from.substring(0,10)+'...':'?');
+      var tl=tx.to_label?'<span style="color:var(--amb)">\u2192 '+tx.to_label+'</span>':(tx.to?tx.to.substring(0,10)+'...':'?');
+      h+='<tr><td style="color:var(--cyan);font-size:.7rem;cursor:pointer" onclick="window.open(\''+(d.lookup_urls.explorer.replace('/address/'+d.addr,''))+'/tx/'+tx.hash+'\')">'+tx.hash.substring(0,12)+'...</td><td style="font-size:.7rem">'+(tx.method||'?')+'</td><td style="font-size:.7rem">'+fl+' \u2192 '+tl+'</td><td>'+tx.value+'</td><td style="color:'+(tx.status==='ok'?'var(--grn)':'var(--acc)')+'">'+tx.status+'</td></tr>';
+    });
+    h+='</table>';
+  }
+
+  if(d.token_txs&&d.token_txs.length){
+    h+='<div class="sec">Token Transfers ('+d.token_txs.length+')</div><table class="tb"><tr><th>Token</th><th>Amount</th><th>From</th><th>To</th><th>Type</th></tr>';
+    d.token_txs.forEach(function(t){
+      var fl=t.from_label?'<span style="color:var(--amb);font-size:.68rem">'+t.from_label+'</span>':'<span style="font-size:.65rem">'+(t.from?t.from.substring(0,10)+'...':'?')+'</span>';
+      var tl=t.to_label?'<span style="color:var(--amb);font-size:.68rem">'+t.to_label+'</span>':'<span style="font-size:.65rem">'+(t.to?t.to.substring(0,10)+'...':'?')+'</span>';
+      h+='<tr><td style="color:var(--cyan)">'+(t.token||'?')+'</td><td>'+t.amount+'</td><td>'+fl+'</td><td>'+tl+'</td><td style="font-size:.68rem">'+(t.type||'')+'</td></tr>';
+    });
+    h+='</table>';
+  }
+
+  h+='<div class="sec">Investigation Tools</div>'+links(d.lookup_urls);
+  if(d.src)h+='<div style="font-size:.65rem;color:var(--dim);margin-top:2px">via '+d.src+'</div>';
+}
+
+// в”Ђв”Ђ BTC TX в”Ђв”Ђ
+else if(id==='btx'){h='<div class="g">'+K('Hash','<span style="font-size:.72rem">'+d.hash+'</span>')+K('Confirmed',d.confirmed?'<span style="color:var(--grn)">YES</span>':'<span style="color:var(--amb)">PENDING</span>')+K('Block',d.block)+K('Time',d.time)+K('Fee',d.fee+' sat')+K('Fee Rate',d.fee_rate)+K('Size',d.size+' B')+K('Weight',d.weight)+K('Inputs',d.inputs)+K('Outputs',d.outputs)+K('In',d.in_btc+' BTC')+K('Out',d.out_btc+' BTC')+'</div><div class="lk">'+L(d.link,'mempool.space')+'</div>'}
+
+// в”Ђв”Ђ EVM TX в”Ђв”Ђ
+else if(id==='etx'){h='<div class="g">'+K('Chain',d.chain)+K('Hash','<span style="font-size:.72rem">'+d.hash+'</span>')+K('Status','<span style="color:'+(d.status==='SUCCESS'?'var(--grn)':'var(--acc)')+'">'+d.status+'</span>')+K('Block',d.block)+K('From','<span style="font-size:.72rem">'+d.from+'</span>')+K('To','<span style="font-size:.72rem">'+(d.to||'Contract Creation')+'</span>')+K('Value',d.value+' '+d.symbol)+K('Gas Used',d.gas_used)+K('Gas Price',d.gas_price_gwei+' gwei')+K('Fee',d.fee+' '+d.symbol)+K('Nonce',d.nonce)+'</div><div class="lk">'+L(d.link,'Explorer')+'</div>'}
+
+// в”Ђв”Ђ RISK в”Ђв”Ђ
+else if(id==='risk'){var mc=d.score>=60?'var(--acc)':d.score>=30?'var(--amb)':'var(--grn)';h='<div style="text-align:center;margin-bottom:6px"><div style="font-family:Orbitron;font-size:1.8rem;font-weight:900;color:'+mc+'">'+d.score+'<span style="font-size:.78rem;color:var(--dim)">/100</span></div><span class="rk rk-'+d.level+'" style="font-size:.82rem;padding:2px 8px">'+d.level.replace(/_/g,' ')+'</span><div class="meter"><div class="meter-f" style="width:'+d.score+'%;background:'+mc+'"></div></div></div><div class="g">'+K('Chain',d.chain)+K('Balance',d.bal)+K('TXs',d.txs)+'</div>'+flags(d.flags)+'<div class="sec">Investigation Tools</div>'+links(d.lookup_urls)}
+
+// в”Ђв”Ђ PWNED в”Ђв”Ђ
+else if(id==='pwned'){if(d.risk==='UNKNOWN'){h='<div class="ms er">Pwned-password source unavailable. Try again later.</div>'}else{var col=d.pwned?'var(--acc)':'var(--grn)';h='<div style="text-align:center;padding:8px"><span class="rk rk-'+d.risk+'" style="font-size:.92rem;padding:3px 10px">'+d.risk+'</span><div style="font-size:1rem;font-weight:700;color:'+col+';font-family:Orbitron;margin-top:4px">'+(d.pwned?'PWNED':'CLEAR')+'</div>'+(d.pwned?'<div style="color:var(--dim);font-size:.82rem;margin-top:2px">'+d.count.toLocaleString()+' breaches</div>':'<div style="color:var(--dim);font-size:.82rem;margin-top:2px">Not found in any breach</div>')+'</div>'}}
+
+el.innerHTML=h}
+
+// в•ђв•ђв•ђ MATRIX RAIN в•ђв•ђв•ђ
+(function(){
+  var c=document.getElementById('mx');
+  var ctx=c.getContext('2d');
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+
+  var chars='01г‚їгѓЃгѓ€гѓ©гѓѓг‚Ї г‚ўг‚¤г‚¦г‚Ёг‚Єг‚«г‚­г‚Їг‚±г‚іг‚µг‚·г‚№г‚»г‚ЅгѓЉгѓ‹гѓЊгѓЌгѓЋгѓЏгѓ’гѓ•гѓгѓ›гѓћгѓџгѓ гѓЎгѓўгѓ¤гѓ¦гѓЁгѓ©гѓЄгѓ«гѓ¬гѓ­гѓЇгѓІгѓі0123456789ABCDEF{}[]<>|=+-@#$%&*~OSINT';
+  var arr=chars.split('');
+  var sz=13;
+  var cols=Math.floor(c.width/sz);
+  var drops=[];var speeds=[];var bright=[];
+  for(var i=0;i<cols;i++){drops[i]=Math.random()*-150;speeds[i]=.3+Math.random()*.7;bright[i]=Math.random()}
+
+  function draw(){
+    ctx.fillStyle='rgba(2,2,4,.07)';
+    ctx.fillRect(0,0,c.width,c.height);
+    ctx.font=sz+'px Share Tech Mono,monospace';
+
+    for(var i=0;i<cols;i++){
+      var ch=arr[Math.floor(Math.random()*arr.length)];
+      var x=i*sz;var y=drops[i]*sz;
+
+      // Head glow (bright red/white)
+      if(bright[i]>.92){
+        ctx.fillStyle='rgba(255,220,220,.9)';
+        ctx.shadowColor='#ff2a2a';ctx.shadowBlur=12;
+      }
+      // Bright accent (cyan)
+      else if(bright[i]>.82){
+        ctx.fillStyle='rgba(0,229,255,.7)';
+        ctx.shadowColor='#00e5ff';ctx.shadowBlur=8;
+      }
+      // Mid trail (red)
+      else if(bright[i]>.5){
+        ctx.fillStyle='rgba(255,42,42,.35)';
+        ctx.shadowBlur=0;
+      }
+      // Dim trail
+      else{
+        ctx.fillStyle='rgba(255,42,42,.12)';
+        ctx.shadowBlur=0;
+      }
+      ctx.fillText(ch,x,y);
+      ctx.shadowBlur=0;
+
+      if(y>c.height&&Math.random()>.98){drops[i]=0;speeds[i]=.3+Math.random()*.7;bright[i]=Math.random()}
+      drops[i]+=speeds[i];
+    }
+
+    // Random bright column flash
+    if(Math.random()>.996){
+      var fi=Math.floor(Math.random()*cols);
+      var grad=ctx.createLinearGradient(fi*sz,0,fi*sz,c.height);
+      grad.addColorStop(0,'rgba(255,42,42,0)');grad.addColorStop(.3,'rgba(255,94,26,.15)');
+      grad.addColorStop(.7,'rgba(0,229,255,.1)');grad.addColorStop(1,'rgba(0,255,128,0)');
+      ctx.fillStyle=grad;ctx.fillRect(fi*sz-2,0,sz+4,c.height);
+    }
+
+    // Horizontal scan line
+    var scanY=(Date.now()/20)%c.height;
+    ctx.fillStyle='rgba(0,229,255,.03)';
+    ctx.fillRect(0,scanY,c.width,2);
+  }
+  setInterval(draw,40);
+
+  window.addEventListener('resize',function(){
+    cols=Math.floor(c.width/sz);
+    while(drops.length<cols){drops.push(Math.random()*-150);speeds.push(.3+Math.random()*.7);bright.push(Math.random())}
+  });
+})();
+
+// в•ђв•ђв•ђ TYPING STATUS LINE в•ђв•ђв•ђ
+(function(){
+  var el=document.getElementById('sline');
+  var lines=[
+    'SYSTEM ONLINE // 11 OSINT MODULES LOADED // 13 EVM CHAINS ACTIVE',
+    'SCANNING PROTOCOLS: IP + PHONE + EMAIL + USERNAME + DOMAIN + CRYPTO',
+    'FREE PUBLIC OSINT DASHBOARD // NO WALLET // NO PAYMENT PROMPT',
+    'DATA SOURCES: SHODAN + ABUSEIPDB + VIRUSTOTAL + BLOCKSCOUT + MEMPOOL',
+    'INTELLIGENCE FEEDS: HUDSON ROCK + URLHAUS + HIBP + CRT.SH + RDAP',
+    'READY FOR INVESTIGATION // ALL SYSTEMS NOMINAL // v6.1',
+    '200+ USERNAME PLATFORMS // 8 DNSBL LISTS // SSL CERT ANALYSIS',
+    'ZachXBT TOOLKIT: CIELO + ARKHAM + METASLEUTH + CHAINABUSE + DEBANK',
+  ];
+  var li=0,ci=0,deleting=false,pause=0;
+  function tick(){
+    if(pause>0){pause--;return}
+    var line=lines[li];
+    if(!deleting){
+      ci++;
+      el.textContent='> '+line.substring(0,ci)+(ci<line.length?'\u2588':'');
+      if(ci>=line.length){pause=80;deleting=true}
+    }else{
+      ci--;
+      el.textContent='> '+line.substring(0,ci)+'\u2588';
+      if(ci<=0){deleting=false;li=(li+1)%lines.length;pause=10}
+    }
+  }
+  setInterval(tick,35);
+})();
+</script></body></html>

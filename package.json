@@ -1,0 +1,16 @@
+﻿{
+    "name":  "tachitrack",
+    "version":  "6.1.0",
+    "description":  "Free public OSINT and crypto investigation dashboard",
+    "scripts":  {
+                    "start":  "node server.js",
+                    "dev":  "node server.js"
+                },
+    "engines":  {
+                    "node":  "\u003e=18"
+                },
+    "dependencies":  {
+                         "express":  "^4.21.0",
+                         "libphonenumber-js":  "^1.11.0"
+                     }
+}
